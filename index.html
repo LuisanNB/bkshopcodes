@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BK · Verificación EAN</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap');
+:root{--bg:#0d0d0d;--surf:#1a1a1a;--surf2:#222;--border:#2e2e2e;--gold:#c9a227;--gold2:#e8c45a;--ok:#1a7a40;--ok-t:#5de896;--err:#7a1a1a;--err-t:#ff6b6b;--warn:#5a4200;--warn-t:#ffc94a;--text:#f0ede8;--muted:#777;--r:10px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;font-size:15px;overscroll-behavior:none}
+header{background:var(--surf);border-bottom:1px solid var(--border);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:sticky;top:0;z-index:200}
+.logo{font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:3px;color:var(--gold)}
+.logo small{font-family:'DM Sans',sans-serif;font-size:10px;letter-spacing:1px;color:var(--muted);margin-left:6px;vertical-align:middle}
+.inc-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:6px 12px;border-radius:20px;font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;gap:5px}
+.inc-btn.has-inc{border-color:var(--err-t);color:var(--err-t)}
+.inc-btn .badge{background:var(--err-t);color:#000;border-radius:50%;width:18px;height:18px;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.breadcrumb{display:flex;align-items:center;gap:6px;padding:10px 16px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);min-height:40px;overflow-x:auto;white-space:nowrap}
+.breadcrumb::-webkit-scrollbar{display:none}
+.crumb{color:var(--gold);cursor:pointer;flex-shrink:0}
+.sep{color:var(--border)}
+.crumb-cur{color:var(--text);flex-shrink:0}
+.prog{padding:10px 16px 0;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.prog-track{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:var(--gold);border-radius:2px;transition:width .4s}
+.screen{display:none;padding:14px 12px 100px;animation:fadeUp .2s ease}
+.screen.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.stitle{font-family:'Bebas Neue',cursive;font-size:26px;letter-spacing:1px;margin-bottom:3px}
+.ssub{font-size:12px;color:var(--muted);margin-bottom:16px}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cat-btn{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:16px 12px;text-align:left;cursor:pointer;position:relative;overflow:hidden;transition:all .15s}
+.cat-btn:active{transform:scale(.97);background:var(--surf2)}
+.cat-num{font-size:10px;color:var(--gold);font-weight:600;letter-spacing:1px;margin-bottom:5px}
+.cat-name{font-size:14px;font-weight:600;color:var(--text);line-height:1.3;margin-bottom:4px}
+.cat-count{font-size:11px;color:var(--muted)}
+.dot-status{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%}
+.sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sub-btn{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:14px 12px;text-align:left;cursor:pointer;transition:all .15s}
+.sub-btn:active{transform:scale(.97)}
+.sub-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px}
+.sub-count{font-size:11px;color:var(--muted)}
+.prod-list{display:flex;flex-direction:column;gap:6px}
+.prod-item{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all .15s;gap:10px}
+.prod-item:active{background:var(--surf2)}
+.prod-item.s-ok{border-left:3px solid var(--ok-t)}
+.prod-item.s-err{border-left:3px solid var(--err-t)}
+.prod-item.s-new{border-left:3px solid var(--gold)}
+.prod-info{flex:1;min-width:0}
+.prod-name{font-size:13px;font-weight:500;color:var(--text);line-height:1.3}
+.prod-meta{display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap}
+.prod-price{font-size:12px;color:var(--gold);font-weight:600}
+.tag-new{font-size:9px;background:var(--warn);color:var(--warn-t);padding:1px 5px;border-radius:3px}
+.tag-ok{font-size:9px;background:var(--ok);color:var(--ok-t);padding:1px 5px;border-radius:3px}
+.tag-err{font-size:9px;background:var(--err);color:var(--err-t);padding:1px 5px;border-radius:3px}
+.prod-arr{color:var(--muted);font-size:16px;flex-shrink:0}
+#screen-barcode{display:none;padding-bottom:30px}
+#screen-barcode.active{display:block}
+.bc-card{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:20px 16px;margin-bottom:12px;text-align:center}
+.bc-cat{font-size:10px;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+.bc-name{font-family:'Bebas Neue',cursive;font-size:24px;letter-spacing:1px;margin-bottom:4px}
+.bc-price{font-size:18px;font-weight:600;color:var(--gold2);margin-bottom:14px}
+.bc-new-badge{display:inline-block;font-size:10px;background:var(--warn);color:var(--warn-t);padding:2px 8px;border-radius:12px;margin-bottom:12px}
+.bc-wrap{background:#fff;border-radius:8px;padding:16px 12px 10px;margin:0 auto;max-width:300px}
+.bc-wrap svg{max-width:100%;height:auto}
+.bc-ean{font-size:11px;color:var(--muted);margin-top:10px;font-family:monospace;letter-spacing:1px}
+.status-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 10px;border-radius:20px;margin-bottom:12px}
+.status-pill.ok{background:var(--ok);color:var(--ok-t)}
+.status-pill.err{background:var(--err);color:var(--err-t)}
+.action-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.btn-ok{background:var(--ok);border:none;color:var(--ok-t);padding:18px;border-radius:var(--r);font-size:16px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s}
+.btn-ok:active{opacity:.8;transform:scale(.97)}
+.btn-err{background:var(--err);border:none;color:var(--err-t);padding:18px;border-radius:var(--r);font-size:16px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s}
+.btn-err:active{opacity:.8;transform:scale(.97)}
+.btn-nav{width:100%;background:transparent;border:1px solid var(--border);color:var(--muted);padding:13px;border-radius:var(--r);font-size:14px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;margin-bottom:8px}
+.btn-nav:active{border-color:var(--gold);color:var(--gold)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:300;display:none;align-items:flex-end}
+.overlay.open{display:flex}
+.panel{background:var(--surf);border-top:1px solid var(--border);border-radius:18px 18px 0 0;padding:20px 16px 40px;width:100%;max-height:80vh;overflow-y:auto;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.panel-title{font-family:'Bebas Neue',cursive;font-size:22px;letter-spacing:1px}
+.panel-close{background:var(--surf2);border:none;color:var(--muted);width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.inc-item{background:var(--bg);border:1px solid var(--err);border-radius:var(--r);padding:12px;margin-bottom:8px}
+.inc-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+.inc-ean{font-size:11px;color:var(--muted);font-family:monospace;margin-bottom:4px}
+.inc-note{font-size:12px;color:var(--err-t)}
+.inc-resolve{background:transparent;border:1px solid var(--border);color:var(--muted);font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:6px}
+.empty-msg{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
+.empty-icon{font-size:36px;margin-bottom:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:12px 20px;border-radius:40px;font-size:13px;font-weight:500;z-index:400;transition:transform .3s;white-space:nowrap;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.tok{border-color:var(--ok-t);color:var(--ok-t)}
+.toast.terr{border-color:var(--err-t);color:var(--err-t)}
+.sum-bar{background:var(--surf);border-top:1px solid var(--border);position:fixed;bottom:0;left:0;right:0;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:150;font-size:12px;color:var(--muted)}
+.sum-stat{display:flex;align-items:center;gap:4px}
+.dot{width:7px;height:7px;border-radius:50%}
+.dot.ok{background:var(--ok-t)}.dot.err{background:var(--err-t)}.dot.pend{background:var(--border)}
+@media(min-width:480px){.cat-grid{grid-template-columns:repeat(3,1fr)}.sub-grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">BIERKÖNIG <small>EAN CHECK</small></div>
+  <button class="inc-btn" id="inc-btn" onclick="openPanel()">
+    <span>Incidencias</span>
+    <span class="badge" id="inc-badge" style="display:none">0</span>
+  </button>
+</header>
+
+<div class="breadcrumb" id="breadcrumb"></div>
+<div class="prog" id="prog" style="display:none">
+  <span id="prog-txt">0 / 0</span>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+</div>
+
+<!-- CATEGORÍAS -->
+<div class="screen active" id="screen-cats">
+  <div class="stitle">Categorías</div>
+  <div class="ssub">Toca para verificar los códigos</div>
+  <div class="cat-grid" id="cat-grid"></div>
+</div>
+
+<!-- SUBCATEGORÍAS -->
+<div class="screen" id="screen-subcats">
+  <div class="stitle" id="sub-title"></div>
+  <div class="ssub" id="sub-ssub"></div>
+  <div class="sub-grid" id="sub-grid"></div>
+</div>
+
+<!-- PRODUCTOS -->
+<div class="screen" id="screen-prods">
+  <div class="stitle" id="prod-title"></div>
+  <div class="ssub" id="prod-ssub"></div>
+  <div class="prod-list" id="prod-list"></div>
+</div>
+
+<!-- BARCODE -->
+<div class="screen" id="screen-barcode">
+  <div class="bc-card">
+    <div class="bc-cat" id="bc-cat"></div>
+    <div class="bc-name" id="bc-name"></div>
+    <div id="bc-new-w"></div>
+    <div class="bc-price" id="bc-price"></div>
+    <div id="bc-status-w" style="text-align:center"></div>
+    <div class="bc-wrap"><svg id="barcode"></svg></div>
+    <div class="bc-ean" id="bc-ean"></div>
+  </div>
+  <div class="action-row">
+    <button class="btn-ok" onclick="markOk()">✓ Funciona</button>
+    <button class="btn-err" onclick="markErr()">✗ Incidencia</button>
+  </div>
+  <button class="btn-nav" id="btn-next" onclick="goNext()">Siguiente →</button>
+  <button class="btn-nav" onclick="goBackFromBarcode()">← Volver a lista</button>
+</div>
+
+<!-- INCIDENT PANEL -->
+<div class="overlay" id="overlay" onclick="closePanel(event)">
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="panel-title">Incidencias</div>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+    </div>
+    <div id="panel-content"></div>
+  </div>
+</div>
+
+<!-- SUMMARY BAR -->
+<div class="sum-bar" id="sum-bar" style="display:none">
+  <div class="sum-stat"><div class="dot ok"></div><span id="s-ok">0 OK</span></div>
+  <div class="sum-stat"><div class="dot err"></div><span id="s-err">0 err</span></div>
+  <div class="sum-stat"><div class="dot pend"></div><span id="s-pend">0 pend</span></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DB ──────────────────────────────────────────────────────────────
+const DB=[
+{cat:"Camisetas",sub:"Blanco",name:"Camiseta Blanca XL",ean:"4058416055721",price:"12.50"},
+{cat:"Camisetas",sub:"Blanco",name:"Camiseta Blanca XXL",ean:"4058416055219",price:"12.50"},
+{cat:"Camisetas",sub:"Blanco",name:"Camiseta Blanca XXXL",ean:"4058416055226",price:"12.50"},
+{cat:"Camisetas",sub:"Blanco",name:"Camiseta Blanca 4XL",ean:"2000140203765",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Blanco",name:"Camiseta Blanca 5XL",ean:"2000140203864",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Blanco",name:"Camiseta Blanca XS",ean:"4059952629230",price:"12.50"},
+{cat:"Camisetas",sub:"Blanco",name:"Camiseta Blanca S",ean:"4058416055189",price:"12.50"},
+{cat:"Camisetas",sub:"Blanco",name:"Camiseta Blanca M",ean:"4058416055196",price:"12.50"},
+{cat:"Camisetas",sub:"Blanco",name:"Camiseta Blanca L",ean:"4058416055202",price:"12.50"},
+{cat:"Camisetas",sub:"Rojo",name:"Camiseta Rojo XL",ean:"4058416055385",price:"12.50"},
+{cat:"Camisetas",sub:"Rojo",name:"Camiseta Rojo XXL",ean:"4058416054632",price:"12.50"},
+{cat:"Camisetas",sub:"Rojo",name:"Camiseta Rojo XXXL",ean:"4058416054649",price:"12.50"},
+{cat:"Camisetas",sub:"Rojo",name:"Camiseta Rojo 4XL",ean:"4058416054656",price:"12.50"},
+{cat:"Camisetas",sub:"Rojo",name:"Camiseta Rojo XS",ean:"4058416054595",price:"12.50"},
+{cat:"Camisetas",sub:"Rojo",name:"Camiseta Rojo S",ean:"4058416054601",price:"12.50"},
+{cat:"Camisetas",sub:"Rojo",name:"Camiseta Rojo M",ean:"4058416054618",price:"12.50"},
+{cat:"Camisetas",sub:"Rojo",name:"Camiseta Rojo L",ean:"4058416054625",price:"12.50"},
+{cat:"Camisetas",sub:"Rosa",name:"Camiseta Rosa XL",ean:"4058416054700",price:"12.50"},
+{cat:"Camisetas",sub:"Rosa",name:"Camiseta Rosa XXL",ean:"4058416054717",price:"12.50"},
+{cat:"Camisetas",sub:"Rosa",name:"Camiseta Rosa XXXL",ean:"4058416054724",price:"12.50"},
+{cat:"Camisetas",sub:"Rosa",name:"Camiseta Rosa 4XL",ean:"4058416054731",price:"12.50"},
+{cat:"Camisetas",sub:"Rosa",name:"Camiseta Rosa 5XL",ean:"4058416054748",price:"12.50"},
+{cat:"Camisetas",sub:"Rosa",name:"Camiseta Rosa XS",ean:"2000140201693",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Rosa",name:"Camiseta Rosa S",ean:"4058416054670",price:"12.50"},
+{cat:"Camisetas",sub:"Rosa",name:"Camiseta Rosa M",ean:"4058416054687",price:"12.50"},
+{cat:"Camisetas",sub:"Rosa",name:"Camiseta Rosa L",ean:"4058416054694",price:"12.50"},
+{cat:"Camisetas",sub:"Fucsia",name:"Camiseta Fucsia XL",ean:"4058416055622",price:"12.50"},
+{cat:"Camisetas",sub:"Fucsia",name:"Camiseta Fucsia XXL",ean:"4058416054861",price:"12.50"},
+{cat:"Camisetas",sub:"Fucsia",name:"Camiseta Fucsia XXXL",ean:"4058416054878",price:"12.50"},
+{cat:"Camisetas",sub:"Fucsia",name:"Camiseta Fucsia 4XL",ean:"4058416054885",price:"12.50"},
+{cat:"Camisetas",sub:"Fucsia",name:"Camiseta Fucsia XS",ean:"4058416054823",price:"12.50"},
+{cat:"Camisetas",sub:"Fucsia",name:"Camiseta Fucsia S",ean:"4058416054830",price:"12.50"},
+{cat:"Camisetas",sub:"Fucsia",name:"Camiseta Fucsia M",ean:"4058416054847",price:"12.50"},
+{cat:"Camisetas",sub:"Fucsia",name:"Camiseta Fucsia L",ean:"4058416054854",price:"12.50"},
+{cat:"Camisetas",sub:"Lila",name:"Camiseta Lila XL",ean:"4058416055677",price:"12.50"},
+{cat:"Camisetas",sub:"Lila",name:"Camiseta Lila XXL",ean:"4058416055080",price:"12.50"},
+{cat:"Camisetas",sub:"Lila",name:"Camiseta Lila XXXL",ean:"4058416055097",price:"12.50"},
+{cat:"Camisetas",sub:"Lila",name:"Camiseta Lila 4XL",ean:"4058416055103",price:"12.50"},
+{cat:"Camisetas",sub:"Lila",name:"Camiseta Lila XS",ean:"4058416055042",price:"12.50"},
+{cat:"Camisetas",sub:"Lila",name:"Camiseta Lila S",ean:"4058416055059",price:"12.50"},
+{cat:"Camisetas",sub:"Lila",name:"Camiseta Lila M",ean:"4058416055066",price:"12.50"},
+{cat:"Camisetas",sub:"Lila",name:"Camiseta Lila L",ean:"4058416055073",price:"12.50"},
+{cat:"Camisetas",sub:"Cielo",name:"Camiseta Cielo XL",ean:"4058416055646",price:"12.50"},
+{cat:"Camisetas",sub:"Cielo",name:"Camiseta Cielo XXL",ean:"4058416055028",price:"12.50"},
+{cat:"Camisetas",sub:"Cielo",name:"Camiseta Cielo XXXL",ean:"4058416055035",price:"12.50"},
+{cat:"Camisetas",sub:"Cielo",name:"Camiseta Cielo 4XL",ean:"4058416055053",price:"12.50"},
+{cat:"Camisetas",sub:"Cielo",name:"Camiseta Cielo XS",ean:"4058416054984",price:"12.50"},
+{cat:"Camisetas",sub:"Cielo",name:"Camiseta Cielo S",ean:"4058416054991",price:"12.50"},
+{cat:"Camisetas",sub:"Cielo",name:"Camiseta Cielo M",ean:"4058416055004",price:"12.50"},
+{cat:"Camisetas",sub:"Cielo",name:"Camiseta Cielo L",ean:"4058416055011",price:"12.50"},
+{cat:"Camisetas",sub:"Azul",name:"Camiseta Azul XL",ean:"2000140200337",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Azul",name:"Camiseta Azul XXL",ean:"2000140200344",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Azul",name:"Camiseta Azul XXXL",ean:"2000140200351",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Azul",name:"Camiseta Azul 4XL",ean:"2000140203789",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Azul",name:"Camiseta Azul XS",ean:"2000140200290",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Azul",name:"Camiseta Azul S",ean:"2000140200306",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Azul",name:"Camiseta Azul M",ean:"2000140200313",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Azul",name:"Camiseta Azul L",ean:"2000140200320",price:"12.50",n:1},
+{cat:"Camisetas",sub:"Verde",name:"Camiseta Verde XL",ean:"4058416055738",price:"12.50"},
+{cat:"Camisetas",sub:"Verde",name:"Camiseta Verde XXL",ean:"4058416055295",price:"12.50"},
+{cat:"Camisetas",sub:"Verde",name:"Camiseta Verde XXXL",ean:"4058416055301",price:"12.50"},
+{cat:"Camisetas",sub:"Verde",name:"Camiseta Verde 4XL",ean:"4058416055745",price:"12.50"},
+{cat:"Camisetas",sub:"Verde",name:"Camiseta Verde XS",ean:"4058416055257",price:"12.50"},
+{cat:"Camisetas",sub:"Verde",name:"Camiseta Verde S",ean:"4058416055264",price:"12.50"},
+{cat:"Camisetas",sub:"Verde",name:"Camiseta Verde M",ean:"4058416055271",price:"12.50"},
+{cat:"Camisetas",sub:"Verde",name:"Camiseta Verde L",ean:"4058416055288",price:"12.50"},
+{cat:"Camisetas",sub:"Negro",name:"Camiseta Negro XL",ean:"4058416054939",price:"12.50"},
+{cat:"Camisetas",sub:"Negro",name:"Camiseta Negro XXL",ean:"4058416054946",price:"12.50"},
+{cat:"Camisetas",sub:"Negro",name:"Camiseta Negro XXXL",ean:"4058416054953",price:"12.50"},
+{cat:"Camisetas",sub:"Negro",name:"Camiseta Negro 4XL",ean:"4058416054960",price:"12.50"},
+{cat:"Camisetas",sub:"Negro",name:"Camiseta Negro 5XL",ean:"4058416054977",price:"12.50"},
+{cat:"Camisetas",sub:"Negro",name:"Camiseta Negro XS",ean:"4058416054892",price:"12.50"},
+{cat:"Camisetas",sub:"Negro",name:"Camiseta Negro S",ean:"4058416054908",price:"12.50"},
+{cat:"Camisetas",sub:"Negro",name:"Camiseta Negro M",ean:"4058416054915",price:"12.50"},
+{cat:"Camisetas",sub:"Negro",name:"Camiseta Negro L",ean:"4058416054922",price:"12.50"},
+{cat:"Camisetas",sub:"Marine",name:"Camiseta Marine XL",ean:"4058416055691",price:"12.50"},
+{cat:"Camisetas",sub:"Marine",name:"Camiseta Marine XXL",ean:"4058416055158",price:"12.50"},
+{cat:"Camisetas",sub:"Marine",name:"Camiseta Marine XXXL",ean:"4058416055165",price:"12.50"},
+{cat:"Camisetas",sub:"Marine",name:"Camiseta Marine XS",ean:"4058416055110",price:"12.50"},
+{cat:"Camisetas",sub:"Marine",name:"Camiseta Marine S",ean:"4058416055127",price:"12.50"},
+{cat:"Camisetas",sub:"Marine",name:"Camiseta Marine M",ean:"4058416055134",price:"12.50"},
+{cat:"Camisetas",sub:"Marine",name:"Camiseta Marine L",ean:"4058416055141",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Mallorca",ean:"1010114020196",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Fussbal",ean:"1010114020197",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Special 1 Green",ean:"6666014020327",price:"18.00"},
+{cat:"Importacion",sub:null,name:"Special 2 PMI",ean:"6666014020328",price:"18.00"},
+{cat:"Importacion",sub:null,name:"Special 3 Orange",ean:"6666014020329",price:"18.00"},
+{cat:"Importacion",sub:null,name:"White Special",ean:"4949414020390",price:"18.00"},
+{cat:"Importacion",sub:null,name:"Pol Rosa",ean:"1010114020191",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Pol Naranja",ean:"1010114020192",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Pol Lima",ean:"1010114020193",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Pol Amarillo",ean:"1010114020194",price:"12.50"},
+{cat:"Importacion",sub:null,name:"TT Rojo",ean:"4949414020195",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Black Special",ean:"2000140201314",price:"18.00",n:1},
+{cat:"Importacion",sub:null,name:"2020 Blanco",ean:"2000140201181",price:"5.00",n:1},
+{cat:"Importacion",sub:null,name:"2020 Negro",ean:"2000140201198",price:"5.00",n:1},
+{cat:"Importacion",sub:null,name:"2020 Rojo",ean:"2000140201150",price:"5.00",n:1},
+{cat:"Importacion",sub:null,name:"2020 Azul",ean:"2000140201167",price:"5.00",n:1},
+{cat:"Importacion",sub:null,name:"2020 Azul marino",ean:"2000140201174",price:"5.00",n:1},
+{cat:"Importacion",sub:null,name:"2020 Verde",ean:"2000140201204",price:"5.00",n:1},
+{cat:"Importacion",sub:null,name:"2020 Amarillo",ean:"2000140201143",price:"5.00",n:1},
+{cat:"Importacion",sub:null,name:"Importacion Blanco",ean:"1010114020107",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Importacion Negro",ean:"1010114020108",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Importacion Rojo",ean:"1010114020109",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Importacion Azul",ean:"1010114020106",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Importacion Marino",ean:"1010114020190",price:"12.50"},
+{cat:"Importacion",sub:null,name:"Importacion Verde",ean:"1010114020112",price:"12.50"},
+{cat:"Camisetas Kids",sub:null,name:"Bodies Bebe Blanco 3/6",ean:"1010114020090",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Bodies Bebe Blanco 6/12",ean:"1010114020091",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Baberos",ean:"1010114020353",price:"12.50"},
+{cat:"Camisetas Kids",sub:null,name:"Bodies Bebe Rojo 3/6",ean:"1010114020088",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Bodies Bebe Rojo 6/12",ean:"1010114020089",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Bebe Blanco 12/18",ean:"1010114020094",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Bebe Blanco 18/24",ean:"1010114020095",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Kid Blanco +24",ean:"1010114020202",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Bebe Rojo 12/18",ean:"4058416054663",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Bebe Rojo 18/24",ean:"1010114020093",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Kid Rojo +24",ean:"1010114020203",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Bebe Azul 12/18",ean:"1010114020198",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Bebe Azul 18/24",ean:"1010114020199",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Kid Azul +24",ean:"1010114020204",price:"17.50"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Bebe Rosa 12/18",ean:"1010114020200",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Bebe Rosa 18/24",ean:"1010114020201",price:"15.00"},
+{cat:"Camisetas Kids",sub:null,name:"Camiseta Kid Rosa +24",ean:"1010114020205",price:"17.50"},
+{cat:"Otras Camisetas",sub:"Polo",name:"Polo Rojo L",ean:"2000140202065",price:"25.00",n:1},
+{cat:"Otras Camisetas",sub:"Polo",name:"Polo Rojo XL",ean:"2000140202072",price:"25.00",n:1},
+{cat:"Otras Camisetas",sub:"Polo",name:"Polo Blanco L",ean:"2000140202089",price:"25.00",n:1},
+{cat:"Otras Camisetas",sub:"Polo",name:"Polo Blanco XL",ean:"2000140202096",price:"25.00",n:1},
+{cat:"Otras Camisetas",sub:"Top Chica",name:"Top Chica Blanco S",ean:"2000140200801",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Top Chica",name:"Top Chica Blanco M",ean:"2000140200818",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Top Chica",name:"Top Chica Blanco L",ean:"2000140200825",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Top Chica",name:"Top Chica Rojo S",ean:"2000140200849",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Top Chica",name:"Top Chica Rojo M",ean:"2000140200856",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Top Chica",name:"Top Chica Rojo L",ean:"2000140200863",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta S/M",name:"Camiseta S/M Blanco S",ean:"2000140202102",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta S/M",name:"Camiseta S/M Blanco M",ean:"2000140202119",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta S/M",name:"Camiseta S/M Blanco L",ean:"2000140202126",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta S/M",name:"Camiseta S/M Rojo S",ean:"2000140202164",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta S/M",name:"Camiseta S/M Rojo M",ean:"2000140202171",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta S/M",name:"Camiseta S/M Rojo L",ean:"2000140202188",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta C/M",name:"Camiseta C/M Blanco S",ean:"2000140202133",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta C/M",name:"Camiseta C/M Blanco M",ean:"2000140202140",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta C/M",name:"Camiseta C/M Blanco L",ean:"2000140202157",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta C/M",name:"Camiseta C/M Rojo S",ean:"2000140202195",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta C/M",name:"Camiseta C/M Rojo M",ean:"2000140202201",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Camiseta C/M",name:"Camiseta C/M Rojo L",ean:"2000140202218",price:"12.50",n:1},
+{cat:"Otras Camisetas",sub:"Exclusiva",name:"2 Cam. Exclusiva",ean:"2000140202768",price:"25.00",n:1},
+{cat:"Otras Camisetas",sub:"Exclusiva",name:"Cam. Exclusiva S",ean:"2000140202225",price:"18.00",n:1},
+{cat:"Otras Camisetas",sub:"Exclusiva",name:"Cam. Exclusiva M",ean:"2000140202232",price:"18.00",n:1},
+{cat:"Otras Camisetas",sub:"Exclusiva",name:"Cam. Exclusiva L",ean:"2000140202249",price:"18.00",n:1},
+{cat:"Otras Camisetas",sub:"Exclusiva",name:"Cam. Exclusiva XL",ean:"2000140202256",price:"18.00",n:1},
+{cat:"Sudaderas",sub:"S/C Rojo",name:"Sudadera S/C Rojo XS",ean:"7777014020292",price:"27.50"},
+{cat:"Sudaderas",sub:"S/C Rojo",name:"Sudadera S/C Rojo S",ean:"7777014020226",price:"27.50"},
+{cat:"Sudaderas",sub:"S/C Rojo",name:"Sudadera S/C Rojo M",ean:"7777014020227",price:"27.50"},
+{cat:"Sudaderas",sub:"S/C Rojo",name:"Sudadera S/C Rojo L",ean:"7777014020228",price:"27.50"},
+{cat:"Sudaderas",sub:"S/C Rojo",name:"Sudadera S/C Rojo XL",ean:"7777014020229",price:"27.50"},
+{cat:"Sudaderas",sub:"S/C Rojo",name:"Sudadera S/C Rojo XXL",ean:"7777014020230",price:"27.50"},
+{cat:"Sudaderas",sub:"S/C Rojo",name:"Sudadera S/C Rojo XXXL",ean:"7777014020231",price:"27.50"},
+{cat:"Sudaderas",sub:"S/C Rosa",name:"Sudadera S/C Rosa S",ean:"7777014020356",price:"32.50"},
+{cat:"Sudaderas",sub:"S/C Rosa",name:"Sudadera S/C Rosa M",ean:"7777014020357",price:"32.50"},
+{cat:"Sudaderas",sub:"S/C Rosa",name:"Sudadera S/C Rosa L",ean:"7777014020358",price:"32.50"},
+{cat:"Sudaderas",sub:"S/C Rosa",name:"Sudadera S/C Rosa XL",ean:"7777014020359",price:"32.50"},
+{cat:"Sudaderas",sub:"S/C Negra",name:"Sudadera S/C Negra S",ean:"7777014020360",price:"32.50"},
+{cat:"Sudaderas",sub:"S/C Negra",name:"Sudadera S/C Negra M",ean:"7777014020361",price:"32.50"},
+{cat:"Sudaderas",sub:"S/C Negra",name:"Sudadera S/C Negra L",ean:"7777014020362",price:"32.50"},
+{cat:"Sudaderas",sub:"S/C Negra",name:"Sudadera S/C Negra XL",ean:"7777014020363",price:"32.50"},
+{cat:"Sudaderas",sub:"Classic",name:"Sudadera Classic XS",ean:"7777014020233",price:"32.50"},
+{cat:"Sudaderas",sub:"Classic",name:"Sudadera Classic S",ean:"7777014020149",price:"32.50"},
+{cat:"Sudaderas",sub:"Classic",name:"Sudadera Classic M",ean:"7777014020150",price:"32.50"},
+{cat:"Sudaderas",sub:"Classic",name:"Sudadera Classic L",ean:"7777014020151",price:"32.50"},
+{cat:"Sudaderas",sub:"Classic",name:"Sudadera Classic XL",ean:"7777014020152",price:"32.50"},
+{cat:"Sudaderas",sub:"Classic",name:"Sudadera Classic XXL",ean:"7777014020153",price:"32.50"},
+{cat:"Sudaderas",sub:"Classic",name:"Sudadera Classic XXXL",ean:"7777014020234",price:"32.50"},
+{cat:"Sudaderas",sub:"C/C Rosa",name:"Sudadera C/C Rosa XS",ean:"7777014020235",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rosa",name:"Sudadera C/C Rosa S",ean:"7777014020137",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rosa",name:"Sudadera C/C Rosa M",ean:"7777014020138",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rosa",name:"Sudadera C/C Rosa L",ean:"7777014020139",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rosa",name:"Sudadera C/C Rosa XL",ean:"7777014020140",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rosa",name:"Sudadera C/C Rosa XXL",ean:"7777014020241",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rosa",name:"Sudadera C/C Rosa XXXL",ean:"7777014020242",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Azul Marino",name:"Sudadera C/C Azul Marino XS",ean:"7777014020236",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Azul Marino",name:"Sudadera C/C Azul Marino S",ean:"7777014020141",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Azul Marino",name:"Sudadera C/C Azul Marino M",ean:"7777014020142",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Azul Marino",name:"Sudadera C/C Azul Marino L",ean:"7777014020143",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Azul Marino",name:"Sudadera C/C Azul Marino XL",ean:"7777014020144",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Azul Marino",name:"Sudadera C/C Azul Marino XXL",ean:"7777014020243",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Azul Marino",name:"Sudadera C/C Azul Marino XXXL",ean:"7777014020244",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Gris",name:"Sudadera C/C Gris XS",ean:"7777014020238",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Gris",name:"Sudadera C/C Gris S",ean:"7777014020125",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Gris",name:"Sudadera C/C Gris M",ean:"7777014020126",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Gris",name:"Sudadera C/C Gris L",ean:"7777014020127",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Gris",name:"Sudadera C/C Gris XL",ean:"7777014020128",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Gris",name:"Sudadera C/C Gris XXL",ean:"7777014020245",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Gris",name:"Sudadera C/C Gris XXXL",ean:"7777014020246",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rojo",name:"Sudadera C/C Rojo XS",ean:"7777014020239",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rojo",name:"Sudadera C/C Rojo S",ean:"7777014020133",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rojo",name:"Sudadera C/C Rojo M",ean:"7777014020134",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rojo",name:"Sudadera C/C Rojo L",ean:"7777014020135",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rojo",name:"Sudadera C/C Rojo XL",ean:"7777014020136",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rojo",name:"Sudadera C/C Rojo XXL",ean:"7777014020247",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Rojo",name:"Sudadera C/C Rojo XXXL",ean:"7777014020248",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Cielo",name:"Sudadera C/C Cielo XS",ean:"7777014020237",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Cielo",name:"Sudadera C/C Cielo S",ean:"7777014020145",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Cielo",name:"Sudadera C/C Cielo M",ean:"7777014020146",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Cielo",name:"Sudadera C/C Cielo L",ean:"7777014020147",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Cielo",name:"Sudadera C/C Cielo XL",ean:"7777014020148",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Cielo",name:"Sudadera C/C Cielo XXL",ean:"7777014020249",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Cielo",name:"Sudadera C/C Cielo XXXL",ean:"7777014020250",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Granate",name:"Sudadera C/C Granate XS",ean:"7777014020240",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Granate",name:"Sudadera C/C Granate S",ean:"7777014020121",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Granate",name:"Sudadera C/C Granate M",ean:"7777014020122",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Granate",name:"Sudadera C/C Granate L",ean:"7777014020123",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Granate",name:"Sudadera C/C Granate XL",ean:"7777014020124",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Granate",name:"Sudadera C/C Granate XXL",ean:"7777014020251",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Granate",name:"Sudadera C/C Granate XXXL",ean:"7777014020252",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Negra",name:"Sudadera C/C Negra XS",ean:"7777014020278",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Negra",name:"Sudadera C/C Negra S",ean:"7777014020279",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Negra",name:"Sudadera C/C Negra M",ean:"7777014020280",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Negra",name:"Sudadera C/C Negra L",ean:"7777014020281",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Negra",name:"Sudadera C/C Negra XL",ean:"7777014020282",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Negra",name:"Sudadera C/C Negra XXL",ean:"7777014020283",price:"39.50"},
+{cat:"Sudaderas",sub:"C/C Negra",name:"Sudadera C/C Negra XXXL",ean:"7777014020284",price:"39.50"},
+{cat:"Complementos",sub:null,name:"Bolsa Tela",ean:"4949000000677",price:"10.00"},
+{cat:"Complementos",sub:null,name:"Llavero",ean:"1010114010014",price:"5.50"},
+{cat:"Complementos",sub:null,name:"Toalla",ean:"4949494949623",price:"25.00"},
+{cat:"Complementos",sub:null,name:"Gorro Pescador Rojo S/M",ean:"5050514020253",price:"18.50"},
+{cat:"Complementos",sub:null,name:"Gorro Pescador Rojo L/XL",ean:"5050514020254",price:"18.50"},
+{cat:"Complementos",sub:null,name:"Bolsa Plástico",ean:"2000140100132",price:"0.10",n:1},
+{cat:"Complementos",sub:null,name:"Mechero",ean:"5050505050671",price:"2.00"},
+{cat:"Complementos",sub:null,name:"Riñonera",ean:"4949014020346",price:"25.00"},
+{cat:"Complementos",sub:null,name:"Gorro Pescador Negro S/M",ean:"5050514020255",price:"18.50"},
+{cat:"Complementos",sub:null,name:"Gorro Pescador Negro L/XL",ean:"5050514020256",price:"18.50"},
+{cat:"Complementos",sub:null,name:"Brazalete",ean:"4949000000689",price:"7.50"},
+{cat:"Complementos",sub:null,name:"Mochila",ean:"5050505050641",price:"15.50"},
+{cat:"Complementos",sub:null,name:"Vapers",ean:"4949414020167",price:"12.00"},
+{cat:"Complementos",sub:null,name:"Gorro Negro Logo Cabeza",ean:"4949014020350",price:"18.50"},
+{cat:"Complementos",sub:null,name:"Gorro Rojo Logo Cabeza",ean:"5050514020349",price:"18.50"},
+{cat:"Complementos",sub:null,name:"Colgante Llavero",ean:"5050505050646",price:"5.50"},
+{cat:"Complementos",sub:null,name:"Paraguas",ean:"5050505050686",price:"15.00"},
+{cat:"Complementos",sub:null,name:"Llavero Metálico",ean:"1010114020347",price:"9.50"},
+{cat:"Complementos",sub:null,name:"Gorra Logo Cabeza",ean:"4949014020348",price:"27.50"},
+{cat:"Complementos",sub:null,name:"Calcetines L/XL",ean:"2000140202584",price:"15.00",n:1},
+{cat:"Complementos",sub:null,name:"Collar Alemania",ean:"5050505050691",price:"3.00"},
+{cat:"Complementos",sub:null,name:"Pelota",ean:"5050505050687",price:"5.00"},
+{cat:"Complementos",sub:null,name:"Tattoo",ean:"4949494949684",price:"2.50"},
+{cat:"Complementos",sub:null,name:"Calcetines S/M",ean:"2000140202577",price:"15.00",n:1},
+{cat:"Complementos",sub:null,name:"Calcetines Logo Cabeza L/XL",ean:"2000140203529",price:"10.00",n:1},
+{cat:"Complementos",sub:null,name:"Etiqueta Equipaje",ean:"5050505050682",price:"4.00"},
+{cat:"Complementos",sub:null,name:"Pulsera",ean:"2000000006703",price:"1.00",n:1},
+{cat:"Complementos",sub:null,name:"Tattoo x5",ean:"4949494949685",price:"10.00"},
+{cat:"Complementos",sub:null,name:"Calcetines Logo Cabeza S/M",ean:"2000140203512",price:"10.00",n:1},
+{cat:"Complementos",sub:null,name:"Pipo Rojo",ean:"5050514020271",price:"20.00"},
+{cat:"Complementos",sub:null,name:"Imán",ean:"8486689000005",price:"5.00"},
+{cat:"Complementos",sub:null,name:"Libreta Roja",ean:"1010114020371",price:"12.50"},
+{cat:"Complementos",sub:null,name:"Libreta + Boli",ean:"1010114020372",price:"10.50"},
+{cat:"Complementos",sub:null,name:"Pipo Negro",ean:"5050514020272",price:"20.00"},
+{cat:"Complementos",sub:null,name:"Pipo Rosa",ean:"5050514020273",price:"20.00"},
+{cat:"Complementos",sub:null,name:"Abridor Metálico",ean:"5050514020373",price:"10.50"},
+{cat:"Complementos",sub:null,name:"Delantal Largo",ean:"4949014020374",price:"14.50"},
+{cat:"Complementos",sub:null,name:"Delantal Corto",ean:"4949014020375",price:"12.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 36",ean:"0000140202593",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 37",ean:"0000140202609",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 38",ean:"0000140202616",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 39",ean:"0000140202623",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 40",ean:"0000140202630",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 41",ean:"2000140202645",price:"21.50",n:1},
+{cat:"Chanclas",sub:null,name:"Chanclas 42",ean:"0000140202654",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 43",ean:"0000140202661",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 44",ean:"0000140202678",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 45",ean:"0000140202685",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 46",ean:"0000140202692",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 47",ean:"0000140202708",price:"21.50"},
+{cat:"Chanclas",sub:null,name:"Chanclas 48",ean:"0000140202777",price:"21.50"},
+{cat:"Menaje",sub:null,name:"Jarra 1L",ean:"2000000000244",price:"5.00",n:1},
+{cat:"Menaje",sub:null,name:"Tupper",ean:"4949494949690",price:"10.00"},
+{cat:"Menaje",sub:null,name:"Jarra Weizen",ean:"5050505050678",price:"10.00"},
+{cat:"Menaje",sub:null,name:"Vaso Bierkoenig",ean:"4949414020275",price:"7.50"},
+{cat:"Menaje",sub:null,name:"Tazas",ean:"5050505050642",price:"7.50"},
+{cat:"Menaje",sub:null,name:"Tazas Navidad",ean:"5505014010012",price:"7.50"},
+{cat:"Menaje",sub:null,name:"Tinaja 5L",ean:"5050505050679",price:"40.00"},
+{cat:"Menaje",sub:null,name:"Tinaja 10L",ean:"5050505050680",price:"50.00"},
+{cat:"Menaje",sub:null,name:"Botella Plástico",ean:"4949000000683",price:"12.00"},
+{cat:"Camisetas 2",sub:"Negra Gold",name:"Camiseta Negra Gold XS",ean:"4058416055387",price:"25.00"},
+{cat:"Camisetas 2",sub:"Negra Gold",name:"Camiseta Negra Gold S",ean:"4058416055394",price:"25.00"},
+{cat:"Camisetas 2",sub:"Negra Gold",name:"Camiseta Negra Gold M",ean:"4058416055400",price:"25.00"},
+{cat:"Camisetas 2",sub:"Negra Gold",name:"Camiseta Negra Gold L",ean:"4058416055417",price:"25.00"},
+{cat:"Camisetas 2",sub:"Negra Gold",name:"Camiseta Negra Gold XL",ean:"4058416055455",price:"25.00"},
+{cat:"Camisetas 2",sub:"Negra Gold",name:"Camiseta Negra Gold XXL",ean:"4058416055424",price:"25.00"},
+{cat:"Camisetas 2",sub:"Negra Gold",name:"Camiseta Negra Gold XXXL",ean:"4058416055431",price:"25.00"},
+{cat:"Camisetas 2",sub:"White Gold",name:"Camiseta White Gold XS",ean:"4058416055318",price:"25.00"},
+{cat:"Camisetas 2",sub:"White Gold",name:"Camiseta White Gold S",ean:"4058416055325",price:"25.00"},
+{cat:"Camisetas 2",sub:"White Gold",name:"Camiseta White Gold M",ean:"4058416055332",price:"25.00"},
+{cat:"Camisetas 2",sub:"White Gold",name:"Camiseta White Gold L",ean:"4058416055349",price:"25.00"},
+{cat:"Camisetas 2",sub:"White Gold",name:"Camiseta White Gold XL",ean:"4058416055356",price:"25.00"},
+{cat:"Camisetas 2",sub:"White Gold",name:"Camiseta White Gold XXL",ean:"4058416055363",price:"25.00"},
+{cat:"Camisetas 2",sub:"White Gold",name:"Camiseta White Gold XXXL",ean:"4058416055370",price:"25.00"},
+{cat:"Camisetas 2",sub:"Yellow White",name:"Camiseta Yellow White XS",ean:"4058416055462",price:"15.00"},
+{cat:"Camisetas 2",sub:"Yellow White",name:"Camiseta Yellow White S",ean:"4058416055479",price:"15.00"},
+{cat:"Camisetas 2",sub:"Yellow White",name:"Camiseta Yellow White M",ean:"4058416055486",price:"15.00"},
+{cat:"Camisetas 2",sub:"Yellow White",name:"Camiseta Yellow White L",ean:"4058416055493",price:"15.00"},
+{cat:"Camisetas 2",sub:"Yellow White",name:"Camiseta Yellow White XL",ean:"4058416055790",price:"15.00"},
+{cat:"Camisetas 2",sub:"Yellow White",name:"Camiseta Yellow White XXL",ean:"4058416055509",price:"15.00"},
+{cat:"Camisetas 2",sub:"Yellow White",name:"Camiseta Yellow White XXXL",ean:"4058416055516",price:"15.00"},
+{cat:"Camisetas 2",sub:"Blue White",name:"Camiseta Blue White XS",ean:"4058416055523",price:"15.00"},
+{cat:"Camisetas 2",sub:"Blue White",name:"Camiseta Blue White S",ean:"4058416055530",price:"15.00"},
+{cat:"Camisetas 2",sub:"Blue White",name:"Camiseta Blue White M",ean:"4058416055547",price:"15.00"},
+{cat:"Camisetas 2",sub:"Blue White",name:"Camiseta Blue White L",ean:"4058416055554",price:"15.00"},
+{cat:"Camisetas 2",sub:"Blue White",name:"Camiseta Blue White XL",ean:"4058416055820",price:"15.00"},
+{cat:"Camisetas 2",sub:"Blue White",name:"Camiseta Blue White XXL",ean:"4058416055561",price:"15.00"},
+{cat:"Camisetas 2",sub:"Blue White",name:"Camiseta Blue White XXXL",ean:"4058416055578",price:"15.00"},
+{cat:"Camisetas 2",sub:"Silver Black",name:"Camiseta Silver Black XS",ean:"1010114020332",price:"15.00"},
+{cat:"Camisetas 2",sub:"Silver Black",name:"Camiseta Silver Black S",ean:"1010114020333",price:"15.00"},
+{cat:"Camisetas 2",sub:"Silver Black",name:"Camiseta Silver Black M",ean:"1010114020334",price:"15.00"},
+{cat:"Camisetas 2",sub:"Silver Black",name:"Camiseta Silver Black L",ean:"1010114020335",price:"15.00"},
+{cat:"Camisetas 2",sub:"Silver Black",name:"Camiseta Silver Black XL",ean:"1010114020336",price:"15.00"},
+{cat:"Camisetas 2",sub:"Silver Black",name:"Camiseta Silver Black XXL",ean:"1010114020337",price:"15.00"},
+{cat:"Camisetas 2",sub:"Silver Black",name:"Camiseta Silver Black XXXL",ean:"1010114020338",price:"15.00"},
+{cat:"Camisetas 2",sub:"Glitter Gold",name:"Camiseta Glitter Gold XS",ean:"1010114020364",price:"15.00"},
+{cat:"Camisetas 2",sub:"Glitter Gold",name:"Camiseta Glitter Gold S",ean:"1010114020365",price:"15.00"},
+{cat:"Camisetas 2",sub:"Glitter Gold",name:"Camiseta Glitter Gold M",ean:"1010114020366",price:"15.00"},
+{cat:"Camisetas 2",sub:"Glitter Gold",name:"Camiseta Glitter Gold L",ean:"1010114020367",price:"15.00"},
+{cat:"Camisetas 2",sub:"Glitter Gold",name:"Camiseta Glitter Gold XL",ean:"1010114020368",price:"15.00"},
+{cat:"Camisetas 2",sub:"Glitter Gold",name:"Camiseta Glitter Gold XXL",ean:"1010114020369",price:"15.00"},
+{cat:"Camisetas 2",sub:"Glitter Gold",name:"Camiseta Glitter Gold XXXL",ean:"1010114020370",price:"15.00"},
+{cat:"Camisetas 2",sub:"Pink Fluor",name:"Camiseta Pink Fluor XS",ean:"4058416054755",price:"12.50"},
+{cat:"Camisetas 2",sub:"Pink Fluor",name:"Camiseta Pink Fluor S",ean:"4058416054762",price:"12.50"},
+{cat:"Camisetas 2",sub:"Pink Fluor",name:"Camiseta Pink Fluor M",ean:"4058416054779",price:"12.50"},
+{cat:"Camisetas 2",sub:"Pink Fluor",name:"Camiseta Pink Fluor L",ean:"4058416054786",price:"12.50"},
+{cat:"Camisetas 2",sub:"Pink Fluor",name:"Camiseta Pink Fluor XL",ean:"4058416054793",price:"12.50"},
+{cat:"Camisetas 2",sub:"Pink Fluor",name:"Camiseta Pink Fluor XXL",ean:"4058416054809",price:"12.50"},
+{cat:"Camisetas 2",sub:"Pink Fluor",name:"Camiseta Pink Fluor XXXL",ean:"4058416054816",price:"12.50"},
+{cat:"Camisetas Esp.",sub:"White King",name:"Camiseta White King XS",ean:"4058416056353",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"White King",name:"Camiseta White King S",ean:"4058416056360",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"White King",name:"Camiseta White King M",ean:"4058416056377",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"White King",name:"Camiseta White King L",ean:"4058416056384",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"White King",name:"Camiseta White King XL",ean:"4058416056391",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"White King",name:"Camiseta White King XXL",ean:"4058416056407",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"White King",name:"Camiseta White King XXXL",ean:"4058416056414",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"Black King",name:"Camiseta Black King XS",ean:"4058416056285",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"Black King",name:"Camiseta Black King S",ean:"4058416056292",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"Black King",name:"Camiseta Black King M",ean:"4058416056308",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"Black King",name:"Camiseta Black King L",ean:"4058416056315",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"Black King",name:"Camiseta Black King XL",ean:"4058416056322",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"Black King",name:"Camiseta Black King XXL",ean:"2000140204014",price:"15.00",n:1},
+{cat:"Camisetas Esp.",sub:"Black King",name:"Camiseta Black King XXXL",ean:"4058416056339",price:"15.00"},
+{cat:"Camisetas Esp.",sub:"Basket",name:"Camiseta Basket XS",ean:"2000140204236",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Basket",name:"Camiseta Basket S",ean:"2000140204243",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Basket",name:"Camiseta Basket M",ean:"2000140204250",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Basket",name:"Camiseta Basket L",ean:"2000140204267",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Basket",name:"Camiseta Basket XL",ean:"2000140204274",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Basket",name:"Camiseta Basket XXL",ean:"2000140204281",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"KW",name:"Camiseta KW XS",ean:"2000140204298",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"KW",name:"Camiseta KW S",ean:"2000140204304",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"KW",name:"Camiseta KW M",ean:"2000140204311",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"KW",name:"Camiseta KW L",ean:"2000140204328",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"KW",name:"Camiseta KW XL",ean:"2000140204335",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"KW",name:"Camiseta KW XXL",ean:"2000140204342",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Black Mallorca",name:"Camiseta Black Mallorca XS",ean:"2000140204359",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Black Mallorca",name:"Camiseta Black Mallorca S",ean:"2000140204366",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Black Mallorca",name:"Camiseta Black Mallorca M",ean:"2000140204373",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Black Mallorca",name:"Camiseta Black Mallorca L",ean:"2000140204380",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Black Mallorca",name:"Camiseta Black Mallorca XL",ean:"2000140204397",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Black Mallorca",name:"Camiseta Black Mallorca XXL",ean:"2000140204403",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Dark F",name:"Camiseta Dark F XS",ean:"2000140204410",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Dark F",name:"Camiseta Dark F S",ean:"2000140204427",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Dark F",name:"Camiseta Dark F M",ean:"2000140204434",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Dark F",name:"Camiseta Dark F L",ean:"2000140204441",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Dark F",name:"Camiseta Dark F XL",ean:"2000140204458",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Dark F",name:"Camiseta Dark F XXL",ean:"2000140204465",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Special Pink",name:"Camiseta Special Pink XS",ean:"2000140204472",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Special Pink",name:"Camiseta Special Pink S",ean:"2000140204489",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Special Pink",name:"Camiseta Special Pink M",ean:"2000140204496",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Special Pink",name:"Camiseta Special Pink L",ean:"2000140204502",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Special Pink",name:"Camiseta Special Pink XL",ean:"2000140204519",price:"18.00",n:1},
+{cat:"Camisetas Esp.",sub:"Special Pink",name:"Camiseta Special Pink XXL",ean:"2000140204526",price:"18.00",n:1},
+{cat:"Pijamas",sub:"Pijama Blanco",name:"Pijama Blanco S",ean:"2000140204557",price:"35.00",n:1},
+{cat:"Pijamas",sub:"Pijama Blanco",name:"Pijama Blanco M",ean:"4251139351358",price:"35.00"},
+{cat:"Pijamas",sub:"Pijama Blanco",name:"Pijama Blanco L",ean:"4251139351365",price:"35.00"},
+{cat:"Pijamas",sub:"Pijama Blanco",name:"Pijama Blanco XL",ean:"4251139351372",price:"35.00"},
+{cat:"Pijamas",sub:"Pijama Blanco",name:"Pijama Blanco XXL",ean:"4251139351389",price:"35.00"},
+{cat:"Pijamas",sub:"Pijama Blanco",name:"Pijama Blanco XXXL",ean:"4251139351396",price:"35.00"},
+{cat:"Pijamas",sub:"Pijama Negro",name:"Pijama Negro S",ean:"2000140204564",price:"35.00",n:1},
+{cat:"Pijamas",sub:"Pijama Negro",name:"Pijama Negro M",ean:"4251139351402",price:"35.00"},
+{cat:"Pijamas",sub:"Pijama Negro",name:"Pijama Negro L",ean:"4251139351419",price:"35.00"},
+{cat:"Pijamas",sub:"Pijama Negro",name:"Pijama Negro XL",ean:"4251139351426",price:"35.00"},
+{cat:"Pijamas",sub:"Pijama Negro",name:"Pijama Negro XXL",ean:"4251139351433",price:"35.00"},
+{cat:"Pijamas",sub:"Pijama Negro",name:"Pijama Negro XXXL",ean:"4251139351440",price:"35.00"},
+{cat:"Pijamas",sub:"Pantalón/Shorts Blanco",name:"Pantalón Pijama Blanco S",ean:"2000140204533",price:"27.00",n:1},
+{cat:"Pijamas",sub:"Pantalón/Shorts Blanco",name:"Shorts Pijama Blanco M",ean:"4251139351556",price:"18.00"},
+{cat:"Pijamas",sub:"Pantalón/Shorts Blanco",name:"Shorts Pijama Blanco L",ean:"4251139351563",price:"18.00"},
+{cat:"Pijamas",sub:"Pantalón/Shorts Blanco",name:"Shorts Pijama Blanco XL",ean:"4251139351570",price:"18.00"},
+{cat:"Pijamas",sub:"Pantalón/Shorts Blanco",name:"Shorts Pijama Blanco XXL",ean:"4251139351587",price:"18.00"},
+{cat:"Pijamas",sub:"Pantalón/Shorts Blanco",name:"Shorts Pijama Blanco XXXL",ean:"4251139351594",price:"18.00"},
+{cat:"Pijamas",sub:"Pantalón/Shorts Negro",name:"Pantalón Pijama Negro S",ean:"2000140204540",price:"27.00",n:1},
+{cat:"Pijamas",sub:"Pantalón/Shorts Negro",name:"Shorts Pijama Negro M",ean:"4251139351600",price:"18.00"},
+{cat:"Pijamas",sub:"Pantalón/Shorts Negro",name:"Shorts Pijama Negro L",ean:"4251139351617",price:"18.00"},
+{cat:"Pijamas",sub:"Pantalón/Shorts Negro",name:"Shorts Pijama Negro XL",ean:"4251139351624",price:"18.00"},
+{cat:"Pijamas",sub:"Pantalón/Shorts Negro",name:"Shorts Pijama Negro XXL",ean:"4251139351631",price:"18.00"},
+{cat:"Pijamas",sub:"Pantalón/Shorts Negro",name:"Shorts Pijama Negro XXXL",ean:"4251139351648",price:"18.00"},
+{cat:"Pijamas",sub:"Set Camisa Blanca",name:"Set Camisa Blanca S",ean:"2000140204571",price:"40.50",n:1},
+{cat:"Pijamas",sub:"Set Camisa Blanca",name:"Set Camisa Blanca M",ean:"2000140204588",price:"40.50",n:1},
+{cat:"Pijamas",sub:"Set Camisa Blanca",name:"Set Camisa Blanca L",ean:"2000140204595",price:"40.50",n:1},
+{cat:"Pijamas",sub:"Set Camisa Blanca",name:"Set Camisa Blanca XL",ean:"2000140204601",price:"40.50",n:1},
+{cat:"Pijamas",sub:"Set Camisa Negra",name:"Set Camisa Negra S",ean:"2000140204618",price:"40.50",n:1},
+{cat:"Pijamas",sub:"Set Camisa Negra",name:"Set Camisa Negra M",ean:"4251139351655",price:"40.50"},
+{cat:"Pijamas",sub:"Set Camisa Negra",name:"Set Camisa Negra L",ean:"4251139351662",price:"40.50"},
+{cat:"Pijamas",sub:"Set Camisa Negra",name:"Set Camisa Negra XL",ean:"4251139351679",price:"40.50"},
+{cat:"Pijamas",sub:"Set Camiseta Blanca",name:"Set Camiseta Blanca S",ean:"2000140204656",price:"38.50",n:1},
+{cat:"Pijamas",sub:"Set Camiseta Blanca",name:"Set Camiseta Blanca M",ean:"2000140204663",price:"38.50",n:1},
+{cat:"Pijamas",sub:"Set Camiseta Blanca",name:"Set Camiseta Blanca L",ean:"2000140204670",price:"38.50",n:1},
+{cat:"Pijamas",sub:"Set Camiseta Blanca",name:"Set Camiseta Blanca XL",ean:"2000140204687",price:"38.50",n:1},
+{cat:"Pijamas",sub:"Set Camiseta Negra",name:"Set Camiseta Negra S",ean:"2000140204694",price:"38.50",n:1},
+{cat:"Pijamas",sub:"Set Camiseta Negra",name:"Set Camiseta Negra M",ean:"2000140204700",price:"38.50",n:1},
+{cat:"Pijamas",sub:"Set Camiseta Negra",name:"Set Camiseta Negra L",ean:"2000140204717",price:"38.50",n:1},
+{cat:"Pijamas",sub:"Set Camiseta Negra",name:"Set Camiseta Negra XL",ean:"2000140204724",price:"38.50",n:1},
+{cat:"Llaut 35",sub:null,name:"Abanico Standard",ean:"1245789865350",price:"15.50"},
+{cat:"Llaut 35",sub:null,name:"Botella de Cristal 500ml",ean:"1245789865326",price:"22.50"},
+{cat:"Llaut 35",sub:null,name:"Taza Cerámica Roja",ean:"1245789865327",price:"15.00"},
+{cat:"Llaut 35",sub:null,name:"Fiambrera Polipropileno",ean:"1245789865358",price:"15.50"},
+{cat:"Llaut 35",sub:null,name:"Tiritas",ean:"1245789865360",price:"9.50"},
+{cat:"Llaut 35",sub:null,name:"Abanico Pay Pay",ean:"1245789865351",price:"19.50"},
+{cat:"Llaut 35",sub:null,name:"Botella Pared Negra 500ml",ean:"1245789865324",price:"25.00"},
+{cat:"Llaut 35",sub:null,name:"Taza Cerámica Estándar",ean:"1245789865329",price:"15.00"},
+{cat:"Llaut 35",sub:null,name:"Neceser",ean:"1245789865337",price:"20.00"},
+{cat:"Llaut 35",sub:null,name:"Crema Protección Solar FP25",ean:"1245789865359",price:"14.50"},
+{cat:"Llaut 35",sub:null,name:"Libreta A5 con Anillas",ean:"1245789865321",price:"18.50"},
+{cat:"Llaut 35",sub:null,name:"Botella Metálica 900ml",ean:"1245789865325",price:"25.00"},
+{cat:"Llaut 35",sub:null,name:"Taza Cerámica Degradado",ean:"1245789865328",price:"17.50"},
+{cat:"Llaut 35",sub:null,name:"Mochila Cordones RISSANI",ean:"1245789865345",price:"20.00"},
+{cat:"Llaut 35",sub:null,name:"Tabla de Madera",ean:"1245789865330",price:"23.50"},
+{cat:"Llaut 35",sub:null,name:"Libreta T. Blanda Poliu A4",ean:"1245789865362",price:"22.50"},
+{cat:"Llaut 35",sub:null,name:"Llavero Casa",ean:"1245789865339",price:"10.00"},
+{cat:"Llaut 35",sub:null,name:"Taza Jarra de Cerveza",ean:"1245789865331",price:"25.50"},
+{cat:"Llaut 35",sub:null,name:"Posavaso Redondo Poliu",ean:"1245789865357",price:"9.95"},
+{cat:"Llaut 35",sub:null,name:"Almohada Inflable",ean:"1245789865334",price:"25.50"},
+{cat:"Llaut 35",sub:null,name:"Notas Adhesivas",ean:"1245789865349",price:"9.50"},
+{cat:"Llaut 35",sub:null,name:"Llavero Abridor Botellas",ean:"1245789865341",price:"10.00"},
+{cat:"Llaut 35",sub:null,name:"Vaso de Chupito",ean:"1245789865353",price:"6.50"},
+{cat:"Llaut 35",sub:null,name:"Posavasos Bambú 6uds",ean:"1245789865332",price:"25.00"},
+{cat:"Llaut 35",sub:null,name:"Reloj Pared",ean:"1245789865322",price:"45.00"},
+{cat:"Llaut 35",sub:null,name:"Bolígrafo Estándar",ean:"1245789865361",price:"9.50"},
+{cat:"Llaut 35",sub:null,name:"Llavero Fútbol",ean:"1245789865338",price:"12.50"},
+{cat:"Llaut 35",sub:null,name:"Cordón Nailon Bicolor",ean:"1245789865348",price:"18.50"},
+{cat:"Llaut 35",sub:null,name:"Imán Rectangular",ean:"1245789865342",price:"7.50"},
+{cat:"Llaut 35",sub:null,name:"Bolsa Tela HELSINKE",ean:"1245789865344",price:"25.00"},
+{cat:"Llaut 35",sub:null,name:"Llavero Tira Poliéster",ean:"1245789865340",price:"12.50"},
+{cat:"Llaut 35",sub:null,name:"Bandana Mascotas",ean:"1245789865354",price:"15.50"},
+{cat:"Llaut 35",sub:null,name:"Baraja de Cartas",ean:"1245789865336",price:"20.50"},
+{cat:"Llaut 35",sub:null,name:"Bolsa de Playa Algodón",ean:"1245789865333",price:"25.50"},
+{cat:"Llaut 35",sub:null,name:"Gafas de Sol",ean:"1245789865356",price:"18.50"},
+{cat:"Llaut 35",sub:null,name:"Sombrero de Paja",ean:"1245789865346",price:"15.00"},
+{cat:"Llaut 35",sub:null,name:"Pulsera Abalorios Bierkoenig",ean:"1245789865352",price:"14.50"},
+{cat:"Llaut 35",sub:null,name:"Caja Caramelos Corazón",ean:"1245789865343",price:"22.95"},
+{cat:"Llaut 35",sub:null,name:"Gorro Hatch Explorador",ean:"1245789865347",price:"25.00"},
+{cat:"Llaut 35",sub:null,name:"Toalla de Playa - Pareo",ean:"1245789865355",price:"25.50"},
+{cat:"Llaut 35",sub:null,name:"Manta Polar",ean:"1245789865335",price:"27.50"},
+];
+
+const CATS=["Camisetas","Importacion","Camisetas Kids","Otras Camisetas","Sudaderas","Complementos","Chanclas","Menaje","Camisetas 2","Camisetas Esp.","Pijamas","Llaut 35"];
+
+// ── STATE ──
+let ST=JSON.parse(localStorage.getItem('bk_st')||'{}');
+let INC=JSON.parse(localStorage.getItem('bk_inc')||'{}');
+let nav={cat:null,sub:null};
+let curIdx=null,curList=[];
+
+function save(){localStorage.setItem('bk_st',JSON.stringify(ST));localStorage.setItem('bk_inc',JSON.stringify(INC));}
+
+function normEAN(r){let e=r.replace(/\D/g,'');if(e.length<13)e=e.padStart(13,'0');if(e.length>13)e=e.slice(-13);return e;}
+
+function catStats(cat){const it=DB.filter(p=>p.cat===cat);return{total:it.length,ok:it.filter(p=>ST[p.ean]==='ok').length,err:it.filter(p=>ST[p.ean]==='err').length};}
+function globalStats(){const ok=DB.filter(p=>ST[p.ean]==='ok').length,err=DB.filter(p=>ST[p.ean]==='err').length;return{total:DB.length,ok,err,pend:DB.length-ok-err};}
+function hasSubs(c){return DB.some(p=>p.cat===c&&p.sub);}
+function getSubs(c){return[...new Set(DB.filter(p=>p.cat===c&&p.sub).map(p=>p.sub))];}
+function getProds(c,s){return s?DB.filter(p=>p.cat===c&&p.sub===s):DB.filter(p=>p.cat===c);}
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+id).classList.add('active');window.scrollTo(0,0);}
+
+function bc(){
+  const b=document.getElementById('breadcrumb');
+  let h=`<span class="crumb" onclick="home()">Inicio</span>`;
+  if(nav.cat)h+=`<span class="sep">›</span><span class="crumb" onclick="toCat()">${nav.cat}</span>`;
+  if(nav.sub)h+=`<span class="sep">›</span><span class="crumb-cur">${nav.sub}</span>`;
+  b.innerHTML=h;
+}
+
+function updateSum(){
+  const g=globalStats();
+  const bar=document.getElementById('sum-bar'),pg=document.getElementById('prog');
+  if(g.ok+g.err===0){bar.style.display='none';pg.style.display='none';return;}
+  bar.style.display='flex';pg.style.display='flex';
+  document.getElementById('s-ok').textContent=g.ok+' OK';
+  document.getElementById('s-err').textContent=g.err+' err';
+  document.getElementById('s-pend').textContent=g.pend+' pend';
+  const pct=Math.round((g.ok+g.err)/g.total*100);
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-txt').textContent=(g.ok+g.err)+' / '+g.total+' verificados';
+}
+
+function updateIncBtn(){
+  const n=Object.keys(INC).length,btn=document.getElementById('inc-btn'),badge=document.getElementById('inc-badge');
+  btn.className='inc-btn'+(n>0?' has-inc':'');
+  badge.style.display=n>0?'flex':'none';
+  badge.textContent=n;
+}
+
+// ── NAV ──
+function home(){nav={cat:null,sub:null};bc();renderCats();show('cats');updateSum();}
+function toCat(){nav.sub=null;bc();hasSubs(nav.cat)?(renderSubs(nav.cat),show('subcats')):(renderProds(nav.cat,null),show('prods'));}
+function goBackFromBarcode(){bc();renderProds(nav.cat,nav.sub);show('prods');updateSum();}
+function selCat(c){nav.cat=c;nav.sub=null;bc();hasSubs(c)?(renderSubs(c),show('subcats')):(renderProds(c,null),show('prods'));}
+function selSub(s){nav.sub=s;bc();renderProds(nav.cat,s);show('prods');}
+
+function goNext(){
+  const ni=curList.indexOf(curIdx)+1;
+  if(ni<curList.length)openBC(curList[ni]);
+  else{toast('✓ Lista completada','tok');goBackFromBarcode();}
+}
+
+// ── RENDER CATS ──
+function renderCats(){
+  document.getElementById('cat-grid').innerHTML=CATS.map((c,i)=>{
+    const s=catStats(c);
+    let dc=s.pend===0&&s.err===0?'#5de896':s.err>0?'#ff6b6b':s.ok>0?'#ffc94a':'';
+    return`<button class="cat-btn" onclick="selCat('${c}')">
+      ${dc?`<div class="dot-status" style="background:${dc}"></div>`:''}
+      <div class="cat-num">CAT ${String(i+1).padStart(2,'0')}</div>
+      <div class="cat-name">${c}</div>
+      <div class="cat-count">${s.total} art · ${s.ok} ✓ · ${s.err} ✗</div>
+    </button>`;
+  }).join('');
+}
+
+// ── RENDER SUBS ──
+function renderSubs(c){
+  document.getElementById('sub-title').textContent=c;
+  const subs=getSubs(c);
+  document.getElementById('sub-ssub').textContent=subs.length+' subcategorías';
+  document.getElementById('sub-grid').innerHTML=subs.map(s=>{
+    const ps=getProds(c,s),ok=ps.filter(p=>ST[p.ean]==='ok').length,err=ps.filter(p=>ST[p.ean]==='err').length;
+    return`<button class="sub-btn" onclick="selSub('${s.replace(/'/g,"\\'")}')">
+      <div class="sub-name">${s}</div>
+      <div class="sub-count">${ps.length} art · ${ok} ✓ · ${err} ✗</div>
+    </button>`;
+  }).join('');
+}
+
+// ── RENDER PRODS ──
+function renderProds(c,s){
+  document.getElementById('prod-title').textContent=s||c;
+  const ps=getProds(c,s);
+  curList=ps.map(p=>DB.indexOf(p));
+  document.getElementById('prod-ssub').textContent=ps.length+' artículos';
+  document.getElementById('prod-list').innerHTML=ps.map(p=>{
+    const st=ST[p.ean],cls=st==='ok'?'s-ok':st==='err'?'s-err':p.n?'s-new':'';
+    const badge=st==='ok'?'<span class="tag-ok">✓ OK</span>':st==='err'?'<span class="tag-err">✗ Error</span>':'';
+    return`<div class="prod-item ${cls}" onclick="openBC(${DB.indexOf(p)})">
+      <div class="prod-info">
+        <div class="prod-name">${p.name}</div>
+        <div class="prod-meta">
+          <span class="prod-price">${p.price} €</span>
+          ${p.n?'<span class="tag-new">★ NUEVO</span>':''}
+          ${badge}
+        </div>
+      </div>
+      <div class="prod-arr">›</div>
+    </div>`;
+  }).join('');
+}
+
+// ── OPEN BARCODE ──
+function openBC(idx){
+  curIdx=idx;
+  const p=DB[idx];
+  document.getElementById('bc-cat').textContent=p.cat+(p.sub?' · '+p.sub:'');
+  document.getElementById('bc-name').textContent=p.name;
+  document.getElementById('bc-price').textContent=p.price+' €';
+  document.getElementById('bc-new-w').innerHTML=p.n?'<div class="bc-new-badge">★ EAN NUEVO</div>':'';
+  const st=ST[p.ean];
+  document.getElementById('bc-status-w').innerHTML=st==='ok'
+    ?'<div class="status-pill ok" style="margin:0 auto 12px">✓ Verificado OK</div>'
+    :st==='err'?'<div class="status-pill err" style="margin:0 auto 12px">✗ Incidencia registrada</div>':'';
+  const pos=curList.indexOf(idx),nb=document.getElementById('btn-next');
+  if(pos>=0&&pos<curList.length-1){nb.textContent='Siguiente → ('+(pos+2)+'/'+curList.length+')';nb.style.display='block';}
+  else nb.style.display='none';
+  const ean=normEAN(p.ean);
+  document.getElementById('bc-ean').textContent='EAN-13: '+ean;
+  document.getElementById('barcode').innerHTML='';
+  try{JsBarcode('#barcode',ean,{format:'EAN13',width:2.2,height:75,displayValue:true,fontSize:12,margin:6,background:'#fff',lineColor:'#000'});}
+  catch(e){try{JsBarcode('#barcode',ean,{format:'CODE128',width:2,height:75,displayValue:true,fontSize:11,margin:6,background:'#fff',lineColor:'#000'});}catch(e2){document.getElementById('barcode').innerHTML='<rect width="260" height="75" fill="white"/><text x="130" y="42" text-anchor="middle" fill="red" font-size="11">Error generando EAN</text>';}}
+  show('barcode');bc();
+}
+
+// ── MARK OK ──
+function markOk(){
+  const p=DB[curIdx];if(!p)return;
+  ST[p.ean]='ok';delete INC[p.ean];save();updateIncBtn();
+  document.getElementById('bc-status-w').innerHTML='<div class="status-pill ok" style="margin:0 auto 12px">✓ Verificado OK</div>';
+  toast('✓ '+p.name+' — OK','tok');
+  setTimeout(goNext,500);
+}
+
+// ── MARK ERR ──
+function markErr(){
+  const p=DB[curIdx];if(!p)return;
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:500;display:flex;align-items:flex-end;';
+  d.innerHTML=`<div style="background:#1a1a1a;border-top:1px solid #2e2e2e;border-radius:18px 18px 0 0;padding:20px 16px 40px;width:100%;">
+    <div style="font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:1px;margin-bottom:4px;color:#f0ede8;">Registrar Incidencia</div>
+    <div style="font-size:12px;color:#777;margin-bottom:14px;">${p.name} · ${normEAN(p.ean)}</div>
+    <textarea id="inc-note" placeholder="Describe el problema (opcional)..."
+      style="width:100%;background:#0d0d0d;border:1px solid #2e2e2e;border-radius:8px;color:#f0ede8;font-family:'DM Sans',sans-serif;font-size:14px;padding:12px;resize:none;height:80px;outline:none;"></textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+      <button onclick="this.closest('div[style]').parentElement.remove()"
+        style="background:transparent;border:1px solid #2e2e2e;color:#777;padding:14px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;">Cancelar</button>
+      <button id="inc-ok"
+        style="background:#7a1a1a;border:none;color:#ff6b6b;padding:14px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;">✗ Confirmar error</button>
+    </div>
+  </div>`;
+  document.body.appendChild(d);
+  document.getElementById('inc-note').focus();
+  document.getElementById('inc-ok').onclick=()=>{
+    const note=document.getElementById('inc-note').value.trim()||'Sin descripción';
+    ST[p.ean]='err';
+    INC[p.ean]={name:p.name,cat:p.cat,ean:normEAN(p.ean),note,ts:new Date().toLocaleString('es-ES')};
+    save();d.remove();updateIncBtn();
+    document.getElementById('bc-status-w').innerHTML='<div class="status-pill err" style="margin:0 auto 12px">✗ Incidencia registrada</div>';
+    toast('✗ Incidencia registrada','terr');
+    setTimeout(goNext,500);
+  };
+  d.addEventListener('click',e=>{if(e.target===d)d.remove();});
+}
+
+// ── INCIDENT PANEL ──
+function openPanel(){
+  const incs=Object.values(INC),c=document.getElementById('panel-content');
+  c.innerHTML=incs.length===0
+    ?'<div class="empty-msg"><div class="empty-icon">✓</div>Sin incidencias registradas</div>'
+    :incs.map(i=>`<div class="inc-item" id="ii-${i.ean}">
+        <div class="inc-name">${i.name}</div>
+        <div class="inc-ean">${i.cat} · EAN: ${i.ean}</div>
+        <div class="inc-note">${i.note}</div>
+        <div style="font-size:10px;color:#555;margin-top:2px;">${i.ts}</div>
+        <button class="inc-resolve" onclick="resolveInc('${i.ean}')">Marcar como resuelto</button>
+      </div>`).join('');
+  document.getElementById('overlay').classList.add('open');
+}
+
+function resolveInc(ean){
+  delete INC[ean];delete ST[ean];save();updateIncBtn();updateSum();
+  document.getElementById('ii-'+ean)?.remove();
+  if(Object.keys(INC).length===0)document.getElementById('panel-content').innerHTML='<div class="empty-msg"><div class="empty-icon">✓</div>Sin incidencias registradas</div>';
+}
+
+function closePanel(e){if(!e||e.target===document.getElementById('overlay'))document.getElementById('overlay').classList.remove('open');}
+
+// ── TOAST ──
+let tt;
+function toast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(type?' '+type:'');clearTimeout(tt);tt=setTimeout(()=>t.className='toast',2000);}
+
+// ── INIT ──
+renderCats();bc();updateSum();updateIncBtn();
+</script>
+</body>
+</html>
